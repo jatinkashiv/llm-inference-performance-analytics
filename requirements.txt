@@ -1,0 +1,9 @@
+pandas
+numpy
+datasets
+pyarrow
+matplotlib
+seaborn
+fastapi
+uvicorn[standard]
+pytest
