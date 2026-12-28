@@ -7,3 +7,4 @@ seaborn
 fastapi
 uvicorn[standard]
 pytest
+httpx
