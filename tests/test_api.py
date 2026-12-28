@@ -143,3 +143,57 @@ def test_top_throughput_exceeds_max_limit(client):
     )
 
     assert response.status_code == 422
+
+
+def test_compare_engines_same_engine(client):
+
+    response = client.get(
+        "/performance/compare-engines",
+        params={
+            "engine_a": "vLLM",
+            "engine_b": "vLLM"
+        }
+    )
+
+    # Same engine comparison should be rejected
+    assert response.status_code == 400
+
+
+def test_compare_engines_invalid_engine(client):
+
+    response = client.get(
+        "/performance/compare-engines",
+        params={
+            "engine_a": "INVALID_ENGINE",
+            "engine_b": "ANOTHER_INVALID_ENGINE"
+        }
+    )
+
+    assert response.status_code == 400
+
+
+def test_compare_engines_success(client):
+
+    # Get actual engines from the running application
+    engines_response = client.get("/engines")
+    engines = engines_response.json()["engines"]
+
+    assert len(engines) >= 2
+
+    response = client.get(
+        "/performance/compare-engines",
+        params={
+            "engine_a": "vllm",
+            "engine_b": "sglang"
+        }
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["matched_configurations"] > 0
+    assert data["engine_a"] == "vllm"
+    assert data["engine_b"] == "sglang"
+    assert isinstance(data["comparisons"], list)
+

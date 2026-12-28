@@ -2,6 +2,9 @@
 import pandas as pd
 from fastapi import APIRouter, Query, Request
 
+from fastapi import HTTPException
+from app.services.analytics import compare_engines
+
 from app.services.analytics import (
     get_dataset_summary,
     analyze_model_performance,
@@ -102,3 +105,27 @@ def top_throughput(
         "total": len(result),
         "data": dataframe_to_records(result)
     }
+
+
+@router.get("/compare-engines")
+def compare_inference_engines(
+    request: Request,
+    engine_a: str,
+    engine_b: str
+):
+    df = request.app.state.df
+
+    try:
+        result = compare_engines(
+            df,
+            engine_a,
+            engine_b
+        )
+
+        return result
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
