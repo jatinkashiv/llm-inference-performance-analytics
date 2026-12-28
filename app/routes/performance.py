@@ -1,0 +1,104 @@
+
+import pandas as pd
+from fastapi import APIRouter, Query, Request
+
+from app.services.analytics import (
+    get_dataset_summary,
+    analyze_model_performance,
+    analyze_engine_performance,
+    analyze_concurrency_impact,
+    analyze_hardware_performance,
+    get_top_throughput_configurations
+)
+
+router = APIRouter(
+    prefix="/performance",
+    tags=["Performance"]
+)
+
+
+def dataframe_to_records(df: pd.DataFrame):
+    """Convert DataFrame into JSON-safe records."""
+
+    safe_df = df.astype(object).where(pd.notna(df), None)
+
+    return safe_df.to_dict(orient="records")
+
+
+@router.get("/summary")
+def performance_summary(request: Request):
+
+    df = request.app.state.df
+
+    return get_dataset_summary(df)
+
+
+@router.get("/models")
+def model_performance(request: Request):
+
+    df = request.app.state.df
+
+    result = analyze_model_performance(df)
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
+
+
+@router.get("/engines")
+def engine_performance(request: Request):
+
+    df = request.app.state.df
+
+    result = analyze_engine_performance(df)
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
+
+
+@router.get("/concurrency")
+def concurrency_performance(request: Request):
+
+    df = request.app.state.df
+
+    result = analyze_concurrency_impact(df)
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
+
+
+@router.get("/hardware")
+def hardware_performance(request: Request):
+
+    df = request.app.state.df
+
+    result = analyze_hardware_performance(df)
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
+
+
+@router.get("/top-throughput")
+def top_throughput(
+    request: Request,
+    limit: int = Query(default=10, ge=1, le=100)
+):
+
+    df = request.app.state.df
+
+    result = get_top_throughput_configurations(
+        df,
+        limit=limit
+    )
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
