@@ -1,6 +1,6 @@
 
 from contextlib import asynccontextmanager
-
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
 
 from app.routes.models import router as models_router
@@ -34,6 +34,17 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Middleware betwween frondend and backend services
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 
 @app.get("/")
 def root():
