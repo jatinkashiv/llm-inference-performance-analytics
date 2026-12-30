@@ -257,3 +257,25 @@ def compare_engines(
     ),
     "comparisons": safe_result.to_dict(orient="records")
     }
+
+
+def analyze_latency_percentiles(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Analyse average run-level p50, p90 and p99
+    end-to-end latency for each model and engine.
+    """
+
+    return (
+        df.groupby(["model", "engine"])
+        .agg(
+            total_runs=("run_id", "count"),
+            avg_p50_latency_ms=("median_e2el_ms", "mean"),
+            avg_p90_latency_ms=("p90_e2el_ms", "mean"),
+            avg_p99_latency_ms=("p99_e2el_ms", "mean")
+        )
+        .round(2)
+        .reset_index()
+        .sort_values(
+            ["model", "engine"]
+        )
+    )

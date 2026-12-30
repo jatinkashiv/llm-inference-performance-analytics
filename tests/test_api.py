@@ -197,3 +197,25 @@ def test_compare_engines_success(client):
     assert data["engine_b"] == "sglang"
     assert isinstance(data["comparisons"], list)
 
+
+def test_latency_percentiles(client):
+
+    response = client.get(
+        "/performance/latency-percentiles"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert "total" in data
+    assert "data" in data
+    assert data["total"] > 0
+
+    first_record = data["data"][0]
+
+    assert "model" in first_record
+    assert "engine" in first_record
+    assert "avg_p50_latency_ms" in first_record
+    assert "avg_p90_latency_ms" in first_record
+    assert "avg_p99_latency_ms" in first_record

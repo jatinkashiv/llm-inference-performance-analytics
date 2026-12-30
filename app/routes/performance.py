@@ -11,7 +11,8 @@ from app.services.analytics import (
     analyze_engine_performance,
     analyze_concurrency_impact,
     analyze_hardware_performance,
-    get_top_throughput_configurations
+    get_top_throughput_configurations,
+    analyze_latency_percentiles
 )
 
 router = APIRouter(
@@ -129,3 +130,16 @@ def compare_inference_engines(
             status_code=400,
             detail=str(error)
         )
+
+
+@router.get("/latency-percentiles")
+def latency_percentiles(request: Request):
+
+    df = request.app.state.df
+
+    result = analyze_latency_percentiles(df)
+
+    return {
+        "total": len(result),
+        "data": dataframe_to_records(result)
+    }
