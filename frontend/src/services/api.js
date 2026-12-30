@@ -32,4 +32,7 @@ export const compareEngines = async (engineA, engineB) =>
         },
     })).data;
 
+export const getLatencyPercentiles = async () =>
+    (await api.get("/performance/latency-percentiles")).data;
+
 export default api;

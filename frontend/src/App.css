@@ -610,3 +610,12 @@ tbody tr:hover {
         gap: 8px;
     }
 }
+.percentile-chart {
+    height: 380px;
+}
+
+@media (max-width: 700px) {
+    .percentile-chart {
+        height: 420px;
+    }
+}

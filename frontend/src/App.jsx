@@ -1,5 +1,14 @@
 
 import { useEffect, useState } from "react";
+import {
+    getDashboardSummary,
+    getModelPerformance,
+    getEnginePerformance,
+    getConcurrencyPerformance,
+    getEngines,
+    compareEngines,
+    getLatencyPercentiles,
+} from "./services/api";
 
 import {
     Activity,
@@ -24,16 +33,9 @@ import {
     XAxis,
     YAxis,
     Tooltip,
+    Legend,
 } from "recharts";
 
-import {
-    getDashboardSummary,
-    getModelPerformance,
-    getEnginePerformance,
-    getConcurrencyPerformance,
-    getEngines,
-    compareEngines,
-} from "./services/api";
 
 import "./App.css";
 
@@ -72,6 +74,7 @@ function App() {
     const [engines, setEngines] = useState([]);
     const [availableEngines, setAvailableEngines] = useState([]);
     const [concurrency, setConcurrency] = useState([]);
+    const [latencyData, setLatencyData] = useState([]);
 
     const [engineA, setEngineA] = useState("vllm");
     const [engineB, setEngineB] = useState("sglang");
@@ -80,6 +83,13 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [comparisonLoading, setComparisonLoading] = useState(false);
     const [error, setError] = useState("");
+
+    const latencyChartData = latencyData.map((item) => ({
+    name: `${item.model} (${item.engine})`,
+    p50: item.avg_p50_latency_ms,
+    p90: item.avg_p90_latency_ms,
+    p99: item.avg_p99_latency_ms,
+    }));
 
     const fetchDashboard = async () => {
         setLoading(true);
@@ -92,19 +102,21 @@ function App() {
                 engineData,
                 concurrencyData,
                 enginesData,
+                percentileData,
             ] = await Promise.all([
                 getDashboardSummary(),
                 getModelPerformance(),
                 getEnginePerformance(),
                 getConcurrencyPerformance(),
                 getEngines(),
+                getLatencyPercentiles()
             ]);
 
             setSummary(summaryData);
             setModels(modelData.data || []);
             setEngines(engineData.data || []);
             setConcurrency(concurrencyData.data || []);
-
+            setLatencyData(percentileData.data || []);
             const available = enginesData.engines || [];
             setAvailableEngines(available);
 
@@ -651,6 +663,93 @@ function App() {
                             </table>
                         </div>
                     </section>
+
+
+
+                    {/* LATENCY PERCENTILE ANALYSIS */}
+                    <section className="panel" id="latency-percentiles">
+                        <SectionHeader
+                            title="Latency Percentile Analysis"
+                            subtitle="Average run-level p50, p90 and p99 latency by model and engine"
+                        />
+
+                        {latencyChartData.length > 0 ? (
+                            <div className="chart-container percentile-chart">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart
+                                        data={latencyChartData}
+                                        margin={{
+                                            top: 15,
+                                            right: 20,
+                                            left: 5,
+                                            bottom: 75,
+                                        }}
+                                    >
+                                        <CartesianGrid
+                                            stroke="#202020"
+                                            strokeDasharray="3 3"
+                                            vertical={false}
+                                        />
+                                        <XAxis
+                                            dataKey="name"
+                                            stroke="#888"
+                                            angle={-35}
+                                            textAnchor="end"
+                                            interval={0}
+                                            height={85}
+                                            tick={{ fontSize: 10 }}
+                                        />
+                                        <YAxis
+                                            stroke="#888"
+                                            tick={{ fontSize: 11 }}
+                                            label={{
+                                                value: "Latency (ms)",
+                                                angle: -90,
+                                                position: "insideLeft",
+                                                fill: "#888",
+                                            }}
+                                        />
+                                        <Tooltip
+                                            contentStyle={{
+                                                background: "#111",
+                                                border: "1px solid #333",
+                                                borderRadius: "8px",
+                                                color: "#fff",
+                                            }}
+                                            formatter={(value, name) => [
+                                                `${Number(value).toFixed(2)} ms`,
+                                                name,
+                                            ]}
+                                        />
+                                        <Legend />
+                                        <Bar
+                                            dataKey="p50"
+                                            name="P50"
+                                            fill="#04B84C"
+                                            radius={[3, 3, 0, 0]}
+                                        />
+                                        <Bar
+                                            dataKey="p90"
+                                            name="P90"
+                                            fill="#6BCB8B"
+                                            radius={[3, 3, 0, 0]}
+                                        />
+                                        <Bar
+                                            dataKey="p99"
+                                            name="P99"
+                                            fill="#A8A8A8"
+                                            radius={[3, 3, 0, 0]}
+                                        />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            </div>
+                        ) : (
+                            <p className="error-text">
+                                No latency percentile data available.
+                            </p>
+                        )}
+                    </section>
+
 
                     <footer className="footer">
                         <span>InferMetrics © 2026</span>
